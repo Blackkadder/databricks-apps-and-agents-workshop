@@ -1,0 +1,20 @@
+# Phone Offer Bandit: local-only files. application/.gitignore has the app-specific rules.
+.DS_Store
+node_modules/
+dist/
+client/dist/
+coverage/
+.vite/
+*.log
+
+.env
+.env.*
+!.env.example
+
+# Bundle state and local overrides; workspace-specific values live only here.
+.databricks/
+variable-overrides.json
+bundle.local.env
+
+.pytest_cache/
+__pycache__/

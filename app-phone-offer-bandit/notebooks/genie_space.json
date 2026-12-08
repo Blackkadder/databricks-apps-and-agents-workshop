@@ -1,0 +1,569 @@
+{
+  "version": 2,
+  "config": {
+    "sample_questions": [
+      {
+        "id": "phone-offer-bandit-sample-01",
+        "question": [
+          "Why is Offer B losing in Jalisco?"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-sample-02",
+        "question": [
+          "Why is Offer B losing in Texas?"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-sample-03",
+        "question": [
+          "Which US states does Offer B win?"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-sample-04",
+        "question": [
+          "Which MX states have the highest FPD15 on Offer C?"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-sample-05",
+        "question": [
+          "What did we change last week, and who approved it?"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-sample-06",
+        "question": [
+          "Which states have Offer B paused, and why?"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-sample-07",
+        "question": [
+          "Which recommendations did we reject or defer this month, and what reasons were given?"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-sample-08",
+        "question": [
+          "Compare take rate and VGM per app by offer for Kiosk vs Store in the US."
+        ]
+      }
+    ]
+  },
+  "data_sources": {
+    "tables": [
+      {
+        "identifier": "{{CATALOG}}.{{SCHEMA}}.applications",
+        "description": [
+          "One row per phone financing application in the last 90 days, with the country (MX or US), the offer shown (A, B or C), the channel, and whether the customer accepted. Synthetic demo data. Always filter or group by country_code. Money is in local currency (MXN for MX, USD for US)."
+        ],
+        "column_configs": [
+          {
+            "column_name": "app_id",
+            "description": ["Primary key. Join to loan_outcomes.app_id."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "app_date",
+            "description": ["Application date."],
+            "synonyms": ["application date", "date"],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "country_code",
+            "description": ["Country: MX (Mexico, MXN) or US (United States, USD). Always filter or group by it."],
+            "synonyms": ["country", "market", "pais"],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "state_code",
+            "description": ["State code within the country. MX: ISO code such as JAL or NLE. US: USPS two-letter code such as TX or FL. Join to states on (country_code, state_code)."],
+            "synonyms": ["state", "estado"],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "channel",
+            "description": ["Sales channel: Store, Kiosk or E-commerce."],
+            "synonyms": ["sales channel", "point of sale"],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "offer",
+            "description": ["Offer shown: A = Standard (control), B = Lower down payment (DP 5%), C = Longer term (12 months)."],
+            "synonyms": ["arm", "offer type"],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "accepted",
+            "description": ["True when the customer took the offer. Take rate = avg(accepted)."],
+            "synonyms": ["took offer", "converted"],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "finance_amount_lc",
+            "description": ["Amount financed in local currency: MXN when country_code = MX, USD when country_code = US. NULL when not accepted. Never add MXN and USD together."],
+            "synonyms": ["loan amount", "finance amount"],
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "{{CATALOG}}.{{SCHEMA}}.bandit_recommendations",
+        "description": [
+          "Output of the nightly bandit job. One row per country, state, offer and run. One run covers both countries (96 MX rows and 153 US rows, 249 in total). The latest run is max(run_ts). is_winner marks the offer with the highest p_best in a country and state. recommended_pct sums to 100 per country and state. Always filter or group by country_code. vgm_per_app is in local currency."
+        ],
+        "column_configs": [
+          {
+            "column_name": "run_ts",
+            "description": ["Bandit run time, microsecond precision. All rows from one run share it. Use max(run_ts) for the latest results."],
+            "synonyms": ["run time", "run"],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "country_code",
+            "description": ["Country: MX (MXN) or US (USD). Always filter or group by it."],
+            "synonyms": ["country", "market"],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "state_code",
+            "description": ["State code within the country, e.g. JAL (MX) or TX (US)."],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "offer",
+            "description": ["A = Standard, B = Lower down payment, C = Longer term."],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "n_apps",
+            "description": ["Applications for this country, state and offer in the 90-day lookback."],
+            "synonyms": ["applications", "volume"],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "take_rate",
+            "description": ["Accepted / applications for this country, state and offer."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "fpd15_rate",
+            "description": ["FPD15 defaults / accepted loans for this country, state and offer."],
+            "synonyms": ["FPD15", "first payment default rate"],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "vgm_per_app",
+            "description": ["Mean gross margin per application in local currency (MXN for MX, USD for US), declined applications count as 0. This is the bandit reward. Never compare or add MX and US values."],
+            "synonyms": ["VGM per app", "reward", "margin per application"],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "p_best",
+            "description": ["Thompson probability that this offer has the highest VGM per app in this country and state."],
+            "synonyms": ["probability best", "chance of winning"],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "recommended_pct",
+            "description": ["Recommended traffic percent = 10 + 70 x p_best, rounded so the three offers sum to 100 per country and state."],
+            "synonyms": ["recommended split", "recommendation"],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "is_winner",
+            "description": ["True for the offer with the highest p_best in the country and state."],
+            "synonyms": ["winner", "winning offer"],
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "{{CATALOG}}.{{SCHEMA}}.decision_log",
+        "description": [
+          "Append-only audit log. One row per decision a risk manager made in the app: approved, rejected, deferred, paused or resumed, for either country. Live split values come from this log too, but the live split itself is stored in Lakebase and is not in Delta."
+        ],
+        "column_configs": [
+          {
+            "column_name": "decision_id",
+            "description": ["UUID for the decision."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "decided_at",
+            "description": ["When the decision was made (UTC)."],
+            "synonyms": ["decision time", "when"],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "decided_by",
+            "description": ["Email of the app user who made the decision. This is the approver."],
+            "synonyms": ["approver", "who", "user"],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "country_code",
+            "description": ["Country the decision applies to: MX or US. NULL for rows written before this column existed (all MX). Always filter or group by it."],
+            "synonyms": ["country", "market"],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "state_code",
+            "description": ["State the decision applies to, within its country."],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "action",
+            "description": ["One of approved, rejected, deferred, paused, resumed."],
+            "synonyms": ["decision", "change"],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "offer",
+            "description": ["B or C for paused and resumed. NULL otherwise."],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "rec_pct_a",
+            "description": ["Recommended percent for Offer A shown to the manager."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "rec_pct_b",
+            "description": ["Recommended percent for Offer B shown to the manager."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "rec_pct_c",
+            "description": ["Recommended percent for Offer C shown to the manager."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "pct_a",
+            "description": ["Live percent for Offer A after the action."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "pct_b",
+            "description": ["Live percent for Offer B after the action."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "pct_c",
+            "description": ["Live percent for Offer C after the action."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "prev_pct_a",
+            "description": ["Live percent for Offer A before the action."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "prev_pct_b",
+            "description": ["Live percent for Offer B before the action."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "prev_pct_c",
+            "description": ["Live percent for Offer C before the action."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "paused_offers",
+            "description": ["Offers paused after the action, e.g. B or B,C. NULL when none."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "revisit_on",
+            "description": ["Revisit date. Set only for deferred."],
+            "synonyms": ["revisit date", "deferred until"],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "source_run_ts",
+            "description": ["The bandit run that was on screen. Joins exactly to bandit_recommendations.run_ts."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "reason",
+            "description": ["Free-text reason. Required for every action except approved."],
+            "synonyms": ["why", "justification"],
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "{{CATALOG}}.{{SCHEMA}}.loan_outcomes",
+        "description": [
+          "Outcomes for accepted loans only, in local currency: first payment default at 15 days (fpd15) and gross margin (vgm_lc). Join to applications on app_id. Country is on applications.country_code."
+        ],
+        "column_configs": [
+          {
+            "column_name": "app_id",
+            "description": ["Foreign key to applications.app_id."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "fpd15",
+            "description": ["True when the loan defaulted at the first payment (15 days). FPD15 rate = avg(fpd15) over accepted loans."],
+            "synonyms": ["FPD15", "first payment default"],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "vgm_lc",
+            "description": ["Gross margin of the loan in local currency: MXN for MX, USD for US. Negative when the loan defaults. Declined applications have no row here and count as 0 in VGM per app. Never add MXN and USD together."],
+            "synonyms": ["VGM", "gross margin"],
+            "enable_format_assistance": true
+          }
+        ]
+      },
+      {
+        "identifier": "{{CATALOG}}.{{SCHEMA}}.states",
+        "description": [
+          "The states of both countries: 32 Mexican states (MX, currency MXN) and 50 US states plus DC (US, currency USD). The key is (country_code, state_code). Use currency to label money."
+        ],
+        "column_configs": [
+          {
+            "column_name": "country_code",
+            "description": ["Country: MX or US."],
+            "synonyms": ["country", "market"],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "state_code",
+            "description": ["State code within the country. MX: ISO 3166-2 without the MX- prefix, e.g. JAL. US: USPS two-letter code, e.g. TX."],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "state_name",
+            "description": ["State name, e.g. Jalisco (MX) or Texas (US)."],
+            "synonyms": ["state", "estado"],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          },
+          {
+            "column_name": "lat",
+            "description": ["Approximate centroid latitude."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "lon",
+            "description": ["Approximate centroid longitude."],
+            "enable_format_assistance": true
+          },
+          {
+            "column_name": "currency",
+            "description": ["Local currency of the country: MXN (MX) or USD (US). Money in other tables is in this currency."],
+            "synonyms": ["money", "currency code"],
+            "enable_format_assistance": true,
+            "enable_entity_matching": true
+          }
+        ]
+      }
+    ]
+  },
+  "instructions": {
+    "text_instructions": [
+      {
+        "id": "phone-offer-bandit-policy-01",
+        "content": [
+          "This space analyzes synthetic demonstration data for a phone-financing lender, not real customer data. It covers two countries: MX (Mexico, 32 states, currency MXN) and US (50 states plus DC, currency USD). Say the data is synthetic in answers that cite numbers, and say which country and currency each number is in. Use only the tables in this space.",
+          "Always filter or group by country_code in every query and every answer. Offers, states and results are not comparable across countries. Never combine MX and US rows in one total, average, count of winners or ranking unless the user asks for each country separately. If a question does not name a country, answer for each country separately.",
+          "Money is in local currency. finance_amount_lc, vgm_lc and vgm_per_app are MXN when country_code = MX and USD when country_code = US. Never sum, average or compare MXN and USD amounts together. Show each country's money with its currency label (MXN or USD).",
+          "Offers: A = Standard (control), B = Lower down payment (down payment 10% to 5%), C = Longer term (term 8 to 12 months). The bandit reward is VGM per application, in local currency.",
+          "Metric definitions. Take rate = accepted applications / applications. FPD15 rate = fpd15 defaults / accepted loans. VGM per app = sum(vgm_lc) / all applications, with declined applications counted as 0, so join applications to loan_outcomes with a LEFT JOIN and use COALESCE(vgm_lc, 0).",
+          "When asked why an offer is winning or losing in a state, break the result down by channel (Store, Kiosk, E-commerce) and compare that offer with Offer A. Name the channel where the gap is largest. Keep the country filter in every breakdown.",
+          "bandit_recommendations: the current results are the rows where run_ts = max(run_ts). One run covers both countries (249 rows: 96 MX and 153 US). is_winner marks the best offer per country and state. recommended_pct sums to 100 per country and state and is 10 + 70 x p_best before rounding. Never sum rows across runs.",
+          "Current live splits and paused offers are stored in Lakebase and are not in these tables. decision_log is the audit history for both countries. An offer is currently paused in a state when its latest paused or resumed row for that country, state and offer has action = 'paused'. Say so when answering pause questions.",
+          "decision_log.action is one of approved, rejected, deferred, paused, resumed. offer is set only for paused and resumed. Use decided_at for 'last week' and 'this month' questions, and cite decided_by and reason when someone asks who approved or why."
+        ]
+      }
+    ],
+    "example_question_sqls": [
+      {
+        "id": "phone-offer-bandit-example-01",
+        "question": [
+          "Why is Offer B losing in Jalisco?"
+        ],
+        "sql": [
+          "SELECT a.channel, a.offer, COUNT(*) AS applications, ROUND(AVG(CASE WHEN a.accepted THEN 1.0 ELSE 0.0 END), 3) AS take_rate, ROUND(SUM(CASE WHEN a.accepted AND l.fpd15 THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN a.accepted THEN 1 ELSE 0 END), 0), 3) AS fpd15_rate, ROUND(SUM(COALESCE(l.vgm_lc, 0)) / COUNT(*), 2) AS vgm_per_app_mxn FROM {{CATALOG}}.{{SCHEMA}}.applications a LEFT JOIN {{CATALOG}}.{{SCHEMA}}.loan_outcomes l ON l.app_id = a.app_id WHERE a.country_code = 'MX' AND a.state_code = 'JAL' GROUP BY a.channel, a.offer ORDER BY a.channel, a.offer"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-example-02",
+        "question": [
+          "Why is Offer B losing in Texas?"
+        ],
+        "sql": [
+          "SELECT a.channel, a.offer, COUNT(*) AS applications, ROUND(AVG(CASE WHEN a.accepted THEN 1.0 ELSE 0.0 END), 3) AS take_rate, ROUND(SUM(CASE WHEN a.accepted AND l.fpd15 THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN a.accepted THEN 1 ELSE 0 END), 0), 3) AS fpd15_rate, ROUND(SUM(COALESCE(l.vgm_lc, 0)) / COUNT(*), 2) AS vgm_per_app_usd FROM {{CATALOG}}.{{SCHEMA}}.applications a LEFT JOIN {{CATALOG}}.{{SCHEMA}}.loan_outcomes l ON l.app_id = a.app_id WHERE a.country_code = 'US' AND a.state_code = 'TX' GROUP BY a.channel, a.offer ORDER BY a.channel, a.offer"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-example-03",
+        "question": [
+          "Which US states does Offer B win?"
+        ],
+        "sql": [
+          "SELECT state_code, p_best, recommended_pct, fpd15_rate, take_rate FROM {{CATALOG}}.{{SCHEMA}}.bandit_recommendations WHERE country_code = 'US' AND offer = 'B' AND is_winner AND run_ts = (SELECT MAX(run_ts) FROM {{CATALOG}}.{{SCHEMA}}.bandit_recommendations) ORDER BY p_best DESC"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-example-04",
+        "question": [
+          "Which MX states have the highest FPD15 on Offer C?"
+        ],
+        "sql": [
+          "SELECT state_code, ROUND(fpd15_rate, 3) AS fpd15_rate_c, n_apps FROM {{CATALOG}}.{{SCHEMA}}.bandit_recommendations WHERE country_code = 'MX' AND offer = 'C' AND run_ts = (SELECT MAX(run_ts) FROM {{CATALOG}}.{{SCHEMA}}.bandit_recommendations) ORDER BY fpd15_rate DESC LIMIT 10"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-example-05",
+        "question": [
+          "What did we change last week, and who approved it?"
+        ],
+        "sql": [
+          "SELECT decided_at, decided_by, country_code, state_code, action, offer, prev_pct_a, prev_pct_b, prev_pct_c, pct_a, pct_b, pct_c, reason FROM {{CATALOG}}.{{SCHEMA}}.decision_log WHERE decided_at >= current_timestamp() - INTERVAL 7 DAYS ORDER BY decided_at DESC"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-example-06",
+        "question": [
+          "Which states have Offer B paused, and why?"
+        ],
+        "sql": [
+          "WITH latest AS (SELECT country_code, state_code, offer, action, decided_at, decided_by, reason, ROW_NUMBER() OVER (PARTITION BY country_code, state_code, offer ORDER BY decided_at DESC) AS rn FROM {{CATALOG}}.{{SCHEMA}}.decision_log WHERE action IN ('paused', 'resumed')) SELECT country_code, state_code, offer, decided_at, decided_by, reason FROM latest WHERE rn = 1 AND action = 'paused' AND offer = 'B' ORDER BY country_code, state_code"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-example-07",
+        "question": [
+          "Which recommendations did we reject or defer this month, and what reasons were given?"
+        ],
+        "sql": [
+          "SELECT decided_at, decided_by, country_code, state_code, action, revisit_on, reason FROM {{CATALOG}}.{{SCHEMA}}.decision_log WHERE action IN ('rejected', 'deferred') AND decided_at >= date_trunc('MONTH', current_timestamp()) ORDER BY decided_at DESC"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-example-08",
+        "question": [
+          "Compare take rate and VGM per app by offer for Kiosk vs Store in the US."
+        ],
+        "sql": [
+          "SELECT a.channel, a.offer, COUNT(*) AS applications, ROUND(AVG(CASE WHEN a.accepted THEN 1.0 ELSE 0.0 END), 3) AS take_rate, ROUND(SUM(COALESCE(l.vgm_lc, 0)) / COUNT(*), 2) AS vgm_per_app_usd FROM {{CATALOG}}.{{SCHEMA}}.applications a LEFT JOIN {{CATALOG}}.{{SCHEMA}}.loan_outcomes l ON l.app_id = a.app_id WHERE a.country_code = 'US' AND a.channel IN ('Kiosk', 'Store') GROUP BY a.channel, a.offer ORDER BY a.channel, a.offer"
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-example-09",
+        "question": [
+          "Which offer wins in each state in the latest bandit run?"
+        ],
+        "sql": [
+          "SELECT country_code, state_code, offer AS winning_offer, ROUND(p_best, 3) AS p_best FROM {{CATALOG}}.{{SCHEMA}}.bandit_recommendations WHERE is_winner AND run_ts = (SELECT MAX(run_ts) FROM {{CATALOG}}.{{SCHEMA}}.bandit_recommendations) ORDER BY country_code, state_code"
+        ]
+      }
+    ]
+  },
+  "benchmarks": {
+    "questions": [
+      {
+        "id": "phone-offer-bandit-benchmark-01",
+        "question": [
+          "Why is Offer B losing in Jalisco?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT a.channel, a.offer, COUNT(*) AS applications, ROUND(AVG(CASE WHEN a.accepted THEN 1.0 ELSE 0.0 END), 3) AS take_rate, ROUND(SUM(CASE WHEN a.accepted AND l.fpd15 THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN a.accepted THEN 1 ELSE 0 END), 0), 3) AS fpd15_rate, ROUND(SUM(COALESCE(l.vgm_lc, 0)) / COUNT(*), 2) AS vgm_per_app_mxn FROM {{CATALOG}}.{{SCHEMA}}.applications a LEFT JOIN {{CATALOG}}.{{SCHEMA}}.loan_outcomes l ON l.app_id = a.app_id WHERE a.country_code = 'MX' AND a.state_code = 'JAL' GROUP BY a.channel, a.offer ORDER BY a.channel, a.offer"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-benchmark-02",
+        "question": [
+          "Why is Offer B losing in Texas?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT a.channel, a.offer, COUNT(*) AS applications, ROUND(AVG(CASE WHEN a.accepted THEN 1.0 ELSE 0.0 END), 3) AS take_rate, ROUND(SUM(CASE WHEN a.accepted AND l.fpd15 THEN 1 ELSE 0 END) / NULLIF(SUM(CASE WHEN a.accepted THEN 1 ELSE 0 END), 0), 3) AS fpd15_rate, ROUND(SUM(COALESCE(l.vgm_lc, 0)) / COUNT(*), 2) AS vgm_per_app_usd FROM {{CATALOG}}.{{SCHEMA}}.applications a LEFT JOIN {{CATALOG}}.{{SCHEMA}}.loan_outcomes l ON l.app_id = a.app_id WHERE a.country_code = 'US' AND a.state_code = 'TX' GROUP BY a.channel, a.offer ORDER BY a.channel, a.offer"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-benchmark-03",
+        "question": [
+          "Which states have Offer B paused, and why?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "WITH latest AS (SELECT country_code, state_code, offer, action, decided_at, decided_by, reason, ROW_NUMBER() OVER (PARTITION BY country_code, state_code, offer ORDER BY decided_at DESC) AS rn FROM {{CATALOG}}.{{SCHEMA}}.decision_log WHERE action IN ('paused', 'resumed')) SELECT country_code, state_code, offer, decided_at, decided_by, reason FROM latest WHERE rn = 1 AND action = 'paused' AND offer = 'B' ORDER BY country_code, state_code"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-benchmark-04",
+        "question": [
+          "Which offer wins in each state in the latest bandit run?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT country_code, state_code, offer AS winning_offer, ROUND(p_best, 3) AS p_best FROM {{CATALOG}}.{{SCHEMA}}.bandit_recommendations WHERE is_winner AND run_ts = (SELECT MAX(run_ts) FROM {{CATALOG}}.{{SCHEMA}}.bandit_recommendations) ORDER BY country_code, state_code"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-benchmark-05",
+        "question": [
+          "Which recommendations did we reject or defer this month, and what reasons were given?"
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT decided_at, decided_by, country_code, state_code, action, revisit_on, reason FROM {{CATALOG}}.{{SCHEMA}}.decision_log WHERE action IN ('rejected', 'deferred') AND decided_at >= date_trunc('MONTH', current_timestamp()) ORDER BY decided_at DESC"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "phone-offer-bandit-benchmark-06",
+        "question": [
+          "Compare take rate and VGM per app by offer for Kiosk vs Store in the US."
+        ],
+        "answer": [
+          {
+            "format": "SQL",
+            "content": [
+              "SELECT a.channel, a.offer, COUNT(*) AS applications, ROUND(AVG(CASE WHEN a.accepted THEN 1.0 ELSE 0.0 END), 3) AS take_rate, ROUND(SUM(COALESCE(l.vgm_lc, 0)) / COUNT(*), 2) AS vgm_per_app_usd FROM {{CATALOG}}.{{SCHEMA}}.applications a LEFT JOIN {{CATALOG}}.{{SCHEMA}}.loan_outcomes l ON l.app_id = a.app_id WHERE a.country_code = 'US' AND a.channel IN ('Kiosk', 'Store') GROUP BY a.channel, a.offer ORDER BY a.channel, a.offer"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

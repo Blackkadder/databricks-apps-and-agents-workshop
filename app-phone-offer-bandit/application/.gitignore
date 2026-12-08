@@ -1,0 +1,35 @@
+.DS_Store
+node_modules/
+client/dist/
+dist/
+build/
+coverage/
+.vite/
+*.log
+.smoke-test/
+test-results/
+playwright-report/
+
+# Local environment. .env.example is the committed template.
+.env
+.env.*
+!.env.example
+
+# Bundle state and the local variable override (.databricks/bundle/<target>/variable-overrides.json).
+.databricks/
+variable-overrides.json
+bundle.local.env
+
+# Python tooling (notebook tests).
+.pytest_cache/
+__pycache__/
+
+# AppKit deployment contract; the repository root ignores generic app.yaml files.
+!app.yaml
+
+# Auto-generated types (endpoint-specific, varies per developer)
+shared/appkit-types/serving.d.ts
+
+# The repository root ignores Python `lib/` directories; this one is TypeScript source and must be
+# committed and synced by the bundle.
+!client/src/lib/

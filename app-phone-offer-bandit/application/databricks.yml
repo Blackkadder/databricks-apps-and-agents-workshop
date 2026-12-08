@@ -1,0 +1,93 @@
+bundle:
+  name: phone-offer-bandit
+
+sync:
+  include:
+    - app.yaml
+    # The repository root .gitignore has a Python `lib/` rule that also matches this TypeScript folder.
+    - client/src/lib/**
+
+# Workspace-specific values have no defaults here. Set them per target in the gitignored
+# .databricks/bundle/<target>/variable-overrides.json (see README "Deploy"), with
+# BUNDLE_VAR_<name> environment variables, or with --var="<name>=<value>".
+variables:
+  app_name:
+    description: Databricks App name (lowercase letters, digits and hyphens; it becomes part of the app URL)
+    default: phone-offer-bandit
+  sql_warehouse_id:
+    description: Serverless SQL warehouse for Delta reads and the decision_log INSERT
+  lakebase_branch:
+    description: Lakebase Autoscaling branch resource name (projects/{project}/branches/{branch})
+  lakebase_database:
+    description: Lakebase Autoscaling database resource name (projects/{project}/branches/{branch}/databases/{database})
+  genie_space_id:
+    description: Genie space "Phone Offer Bandit - MX and US"
+  bandit_job_id:
+    description: Numeric job ID of the bandit_update Lakeflow job
+  uc_catalog:
+    description: Unity Catalog catalog that holds the offer bandit Delta tables (UC_CATALOG)
+  uc_schema:
+    description: Unity Catalog schema that holds the offer bandit Delta tables (UC_SCHEMA)
+    default: offer_bandit
+
+resources:
+  apps:
+    app:
+      name: ${var.app_name}
+      description: 'Phone Offer Bandit - review and approve phone-financing offer splits by state, Mexico and United States'
+      source_code_path: ./
+      user_api_scopes:
+        - genie
+
+      # Start the app automatically on deploy.
+      lifecycle:
+        started: true
+
+      # Runtime command and env for the deployment. This overrides app.yaml, so the catalog can come from a
+      # bundle variable. Keep the two lists in sync (app.yaml is used by AppKit tooling and non-bundle deploys).
+      config:
+        command: ['pnpm', 'run', 'start']
+        env:
+          # SQL warehouse: Delta reads (bandit_recommendations, decision_log) and the decision_log INSERT.
+          - name: DATABRICKS_WAREHOUSE_ID
+            value_from: sql-warehouse
+          # Lakebase Autoscaling endpoint; PGHOST/PGDATABASE/PGUSER/PGPORT/PGSSLMODE are injected by the platform.
+          - name: LAKEBASE_ENDPOINT
+            value_from: postgres
+          - name: DATABRICKS_GENIE_SPACE_ID
+            value_from: genie-space
+          # Bandit job for the jobs plugin (job key `bandit`).
+          - name: DATABRICKS_JOB_BANDIT
+            value_from: job-bandit
+          # AppKit 0.84 also validates the jobs manifest's DATABRICKS_JOB_ID; bind it to the same job.
+          - name: DATABRICKS_JOB_ID
+            value_from: job-bandit
+          - name: UC_CATALOG
+            value: ${var.uc_catalog}
+          - name: UC_SCHEMA
+            value: ${var.uc_schema}
+
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.sql_warehouse_id}
+            permission: CAN_USE
+        - name: postgres
+          postgres:
+            branch: ${var.lakebase_branch}
+            database: ${var.lakebase_database}
+            permission: CAN_CONNECT_AND_CREATE
+        - name: genie-space
+          genie_space:
+            name: Phone Offer Bandit - MX and US
+            space_id: ${var.genie_space_id}
+            permission: CAN_RUN
+        - name: job-bandit
+          job:
+            id: ${var.bandit_job_id}
+            permission: CAN_MANAGE_RUN
+
+# The workspace comes from the CLI profile: databricks bundle deploy -p <profile>
+targets:
+  default:
+    default: true
