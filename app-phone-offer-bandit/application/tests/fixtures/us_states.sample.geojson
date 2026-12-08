@@ -1,0 +1,122 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "state_code": "TX",
+        "state_name": "Texas"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-106.5, 26.0],
+            [-94.0, 26.0],
+            [-94.0, 36.5],
+            [-106.5, 36.5],
+            [-106.5, 26.0]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "state_code": "CA",
+        "state_name": "California"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-124.0, 32.6],
+            [-114.5, 32.6],
+            [-114.5, 42.0],
+            [-124.0, 42.0],
+            [-124.0, 32.6]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "state_code": "NY",
+        "state_name": "New York"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-79.7, 40.5],
+            [-72.0, 40.5],
+            [-72.0, 45.0],
+            [-79.7, 45.0],
+            [-79.7, 40.5]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "state_code": "AK",
+        "state_name": "Alaska"
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-168.0, 54.0],
+              [-141.0, 54.0],
+              [-141.0, 71.0],
+              [-168.0, 71.0],
+              [-168.0, 54.0]
+            ]
+          ],
+          [
+            [
+              [-176.0, 51.5],
+              [-170.0, 51.5],
+              [-170.0, 53.0],
+              [-176.0, 53.0],
+              [-176.0, 51.5]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "state_code": "HI",
+        "state_name": "Hawaii"
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-156.1, 18.9],
+              [-154.8, 18.9],
+              [-154.8, 20.3],
+              [-156.1, 20.3],
+              [-156.1, 18.9]
+            ]
+          ],
+          [
+            [
+              [-158.3, 21.2],
+              [-157.6, 21.2],
+              [-157.6, 21.7],
+              [-158.3, 21.7],
+              [-158.3, 21.2]
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

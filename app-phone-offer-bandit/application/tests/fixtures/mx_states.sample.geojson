@@ -1,0 +1,64 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "state_code": "JAL", "state_name": "Jalisco" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-105.0, 19.0],
+            [-102.0, 19.0],
+            [-102.0, 22.0],
+            [-105.0, 22.0],
+            [-105.0, 19.0]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "state_code": "NLE", "state_name": "Nuevo León" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-101.0, 24.0],
+            [-99.0, 24.0],
+            [-99.0, 27.0],
+            [-101.0, 27.0],
+            [-101.0, 24.0]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "state_code": "BCS", "state_name": "Baja California Sur" },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-112.0, 24.0],
+              [-110.0, 24.0],
+              [-110.0, 28.0],
+              [-112.0, 28.0],
+              [-112.0, 24.0]
+            ]
+          ],
+          [
+            [
+              [-115.5, 27.0],
+              [-115.0, 27.0],
+              [-115.0, 27.5],
+              [-115.5, 27.5],
+              [-115.5, 27.0]
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

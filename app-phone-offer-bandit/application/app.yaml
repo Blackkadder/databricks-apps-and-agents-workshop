@@ -1,0 +1,21 @@
+command: ['pnpm', 'run', 'start']
+
+# Bundle deploys (databricks.yml `config`) override this command and env, and also set UC_CATALOG from the
+# `uc_catalog` bundle variable. Keep both lists in sync. Without UC_CATALOG the server falls back to `main`.
+env:
+  # SQL warehouse: Delta reads (bandit_recommendations, decision_log) and the decision_log INSERT.
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  # Lakebase Autoscaling endpoint; PGHOST/PGDATABASE/PGUSER/PGPORT/PGSSLMODE are injected by the platform.
+  - name: LAKEBASE_ENDPOINT
+    valueFrom: postgres
+  - name: DATABRICKS_GENIE_SPACE_ID
+    valueFrom: genie-space
+  # Bandit job for the jobs plugin (job key `bandit`).
+  - name: DATABRICKS_JOB_BANDIT
+    valueFrom: job-bandit
+  # AppKit 0.84 also validates the jobs manifest's DATABRICKS_JOB_ID; bind it to the same job.
+  - name: DATABRICKS_JOB_ID
+    valueFrom: job-bandit
+  - name: UC_SCHEMA
+    value: offer_bandit
