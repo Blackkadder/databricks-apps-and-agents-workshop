@@ -13,6 +13,8 @@ deterministic (seed 42).
 | `applications_sample.csv` | 500 | Sample of the 350,000 applications: 250 per country, picked deterministically by `xxhash64(app_id)` |
 | `loan_outcomes_sample.csv` | 270 | Loan outcomes for the accepted applications in the sample (only accepted applications have outcomes) |
 
+To recreate the tables in a workspace, either by regenerating the full data or by loading these CSVs, see [`AGENTS.md`](AGENTS.md).
+
 ## Notes
 - **The sample won't reproduce the bandit results.** It's for looking at the schema and a few example rows. With about 3 applications per state × offer, its rates are too noisy. Use the full generated tables for analysis.
 - **Money is in local currency:** `finance_amount_lc` and `vgm_lc` are MXN for MX rows and USD for US rows (see `states.currency`). Don't sum across countries.
