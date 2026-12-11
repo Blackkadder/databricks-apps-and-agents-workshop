@@ -10,6 +10,8 @@ Synthetic data and the nightly bandit for the Phone Offer Bandit app, for two co
 | `genie_space.json` | Genie space definition: five tables, instructions, sample questions, example SQL, benchmarks. |
 | `tests/test_offer_bandit.py` | Local tests (no Spark, no workspace). |
 
+CSV snapshots of the tables (full `states` and the latest bandit run, plus a 500-application sample) are in [`../data/`](../data/README.md).
+
 Both notebooks keep their pure logic between `# === PURE: begin` and `# === PURE: end` markers. The tests execute those blocks, so the tests run the same code the notebooks ship.
 
 ## Data model (MX and US)
